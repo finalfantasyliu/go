@@ -1292,13 +1292,23 @@ func Munmap(b []byte) (err error) {
 
 func Getrlimit(resource int, rlim *Rlimit) (err error) {
 	// prlimit1 is the same as prlimit when newlimit == nil
-	return prlimit1(0, resource, nil, rlim)
+	err = prlimit1(0, resource, nil, rlim)
+	if err == ENOSYS {
+		// No prlimit64 system call: see rlimit_legacy_linux_amd64.go.
+		err = legacyGetrlimit(resource, rlim)
+	}
+	return err
 }
 
 // setrlimit sets a resource limit.
 // The Setrlimit function is in rlimit.go, and calls this one.
 func setrlimit(resource int, rlim *Rlimit) (err error) {
-	return prlimit1(0, resource, rlim, nil)
+	err = prlimit1(0, resource, rlim, nil)
+	if err == ENOSYS {
+		// No prlimit64 system call: see rlimit_legacy_linux_amd64.go.
+		err = legacySetrlimit(resource, rlim)
+	}
+	return err
 }
 
 // prlimit changes a resource limit. We use a single definition so that

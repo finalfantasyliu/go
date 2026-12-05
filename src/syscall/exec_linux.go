@@ -654,7 +654,12 @@ func forkAndExecInChild1(argv0 *byte, argv, envv []*byte, chroot, dir *byte, att
 		// back to the original cur/max when starting the child.
 		// We hope that setting to max-1/max is unlikely.
 		_, _, err1 = RawSyscall6(SYS_PRLIMIT64, 0, RLIMIT_NOFILE, 0, uintptr(unsafe.Pointer(&lim)), 0, 0)
-		if err1 != 0 || (lim.Cur == rlim.Max-1 && lim.Max == rlim.Max) {
+		if err1 == ENOSYS {
+			// No prlimit64 system call, so no other process can have
+			// changed our limit with it. Restore with setrlimit, as
+			// Go 1.23 and older did. See rlimit_legacy_linux_amd64.go.
+			rawLegacySetrlimit(RLIMIT_NOFILE, rlim)
+		} else if err1 != 0 || (lim.Cur == rlim.Max-1 && lim.Max == rlim.Max) {
 			RawSyscall6(SYS_PRLIMIT64, 0, RLIMIT_NOFILE, uintptr(unsafe.Pointer(rlim)), 0, 0, 0)
 		}
 	}
