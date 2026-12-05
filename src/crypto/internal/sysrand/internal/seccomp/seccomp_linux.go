@@ -12,6 +12,32 @@ package seccomp
 #include <unistd.h>
 #include <stdint.h>
 
+// Local patch, not in upstream Go: kernel headers before 3.17 (e.g. RHEL 6) lack these
+// numbers, so cgo builds of std failed. Numbers are from golang.org/x/sys/unix; without
+// seccomp or getrandom, disable_getrandom fails at run time and the caller reports it.
+#ifndef SYS_getrandom
+# if defined(__x86_64__)
+#  define SYS_getrandom 318
+# elif defined(__i386__)
+#  define SYS_getrandom 355
+# elif defined(__aarch64__)
+#  define SYS_getrandom 278
+# elif defined(__arm__)
+#  define SYS_getrandom 384
+# endif
+#endif
+#ifndef SYS_seccomp
+# if defined(__x86_64__)
+#  define SYS_seccomp 317
+# elif defined(__i386__)
+#  define SYS_seccomp 354
+# elif defined(__aarch64__)
+#  define SYS_seccomp 277
+# elif defined(__arm__)
+#  define SYS_seccomp 383
+# endif
+#endif
+
 // A few definitions copied from linux/filter.h and linux/seccomp.h,
 // which might not be available on all systems.
 
@@ -50,6 +76,11 @@ struct seccomp_data {
 #define SECCOMP_SET_MODE_FILTER 1
 
 int disable_getrandom() {
+#if !defined(SYS_getrandom) || !defined(SYS_seccomp)
+    // Local patch: an architecture with old headers that the table above
+    // does not cover.
+    return 3;
+#else
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)) {
         return 1;
     }
@@ -67,6 +98,7 @@ int disable_getrandom() {
         return 2;
     }
     return 0;
+#endif
 }
 */
 import "C"
