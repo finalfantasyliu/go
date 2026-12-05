@@ -19,6 +19,17 @@ func Fchmodat(dirfd int, path string, mode uint32, flags int) error {
 		return err
 	}
 
+	// Local patch for old Linux kernels: a kernel without O_PATH (added in
+	// Linux 2.6.39) would open the file for real below.
+	// See fchmodat_legacy_linux.go.
+	ignored, err := kernelIgnoresOPath()
+	if err != nil {
+		return err
+	}
+	if ignored {
+		return legacyFchmodat(dirfd, path, mode)
+	}
+
 	// This kernel doesn't appear to support fchmodat2 (added in Linux 6.6).
 	// We can't fall back to Fchmod, because it requires write permissions on the file.
 	// Instead, use the same workaround as GNU libc and musl, which is to open the file
