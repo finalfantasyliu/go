@@ -133,7 +133,7 @@ func ReadCPULimit(c CPU) (float64, bool, error) {
 			return 0, false, errMalformedFile
 		}
 
-		return float64(quota) / float64(period), true, nil
+		return v1Limit(quota, period)
 	case 2:
 		// quotaFD is the cpu.max FD.
 		return readV2Limit(c.quotaFD)
