@@ -4,13 +4,13 @@
 
 // Local patch for old Linux kernels. It is not part of upstream Go.
 
-//go:build linux && !amd64
+//go:build linux && !amd64 && !386 && !arm
 
 package syscall
 
-// Only linux/amd64 has the fallback to getrlimit(2) and setrlimit(2).
-// See rlimit_legacy_linux_amd64.go. On the other architectures the
-// behavior stays the same as upstream: the caller gets ENOSYS.
+// Only linux/amd64, 386 and arm have the getrlimit(2)/setrlimit(2) fallback
+// (rlimit_legacy_linux_amd64.go, rlimit_legacy_linux_32bit.go). Elsewhere the
+// caller still gets ENOSYS, as upstream.
 
 func legacyGetrlimit(resource int, rlim *Rlimit) error {
 	return ENOSYS
