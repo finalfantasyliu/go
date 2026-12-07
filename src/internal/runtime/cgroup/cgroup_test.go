@@ -109,6 +109,21 @@ func TestParseV2Limit(t *testing.T) {
 			wantOK:   true,
 		},
 		{
+			name:     "zero-period",
+			contents: "100000 0\n",
+			wantErr:  true,
+		},
+		{
+			name:     "negative-period",
+			contents: "100000 -100000\n",
+			wantErr:  true,
+		},
+		{
+			name:     "negative-quota",
+			contents: "-1 100000\n",
+			wantErr:  true,
+		},
+		{
 			name:     "missing-newline",
 			contents: "500000 100000",
 			wantErr:  true,
@@ -135,7 +150,7 @@ func TestParseV2Limit(t *testing.T) {
 			got, gotOK, err := cgroup.ParseV2Limit([]byte(tc.contents))
 			if tc.wantErr {
 				if err == nil {
-					t.Fatalf("parseV1Limit got err nil want non-nil")
+					t.Fatalf("parseV2Limit got err nil want non-nil")
 				}
 				return
 			}

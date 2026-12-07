@@ -111,7 +111,7 @@ func adjustCgroupGOMAXPROCS(procs int32, cpu cgroup.CPU) int32 {
 	if err == nil && ok {
 		limit = ceil(limit)
 		limit = max(limit, 2)
-		if int32(limit) < procs {
+		if limit < float64(procs) {
 			procs = int32(limit)
 		}
 	}

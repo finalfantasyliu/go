@@ -99,6 +99,10 @@ func parseV2Limit(buf []byte) (float64, bool, error) {
 		return 0, false, errMalformedFile
 	}
 
+	if quota < 0 || period <= 0 {
+		return 0, false, errMalformedFile
+	}
+
 	return float64(quota) / float64(period), true, nil
 }
 
